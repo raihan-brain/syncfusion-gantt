@@ -1,0 +1,51 @@
+<ejs-gantt
+  id="ganttDefault"
+  height="450px"
+  [treeColumnIndex]="1"
+  [dataSource]="data"
+  [splitterSettings]="splitterSettings"
+  [allowRowDragAndDrop]="true"
+  [taskFields]="taskSettings"
+  [height]="1000"
+  [allowSorting]="true"
+  [enableUndoRedo]="true"
+>
+  <e-columns>
+    <e-column
+      field="taskId"
+      headerText="Task ID"
+      textAlign="Right"
+      width="90"
+    ></e-column>
+    <e-column
+      field="name"
+      headerText="Task Name"
+      textAlign="Left"
+      width="290"
+    ></e-column>
+    <e-column
+      field="startDate"
+      headerText="Start Date"
+      textAlign="Right"
+      width="120"
+    ></e-column>
+    <e-column
+      field="endDate"
+      headerText="End Date"
+      textAlign="Right"
+      width="120"
+    ></e-column>
+    <e-column
+      field="duration"
+      headerText="Duration"
+      textAlign="Right"
+      width="90"
+    ></e-column>
+    <e-column
+      field="progress"
+      headerText="Progress"
+      textAlign="Right"
+      width="120"
+    ></e-column>
+  </e-columns>
+</ejs-gantt>
