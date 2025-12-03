@@ -1,16 +1,108 @@
 import { Injectable } from '@angular/core';
+import { Observable, BehaviorSubject } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import {
   ActivityTask,
-  ActivityTaskQueryParameters,
-  ActivityTaskService,
 } from '@informatiq/services-plan';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GanttService {
+  private dataSource = new BehaviorSubject<Object[]>([]);
+  public data$ = this.dataSource.asObservable();
+
   constructor() {}
+
+  // Method to set initial data
+  public setData(data: Object[]): void {
+    this.dataSource.next(data);
+  }
+
+  // Method to get current data value
+  public getCurrentData(): Object[] {
+    return this.dataSource.value;
+  }
+
+  // Method to update a specific task by ID
+  public updateTask(taskId: number, updatedFields: Partial<any>): void {
+    const currentData = this.dataSource.value;
+    const updatedData = currentData.map((task: any) =>
+      task.taskId === taskId ? { ...task, ...updatedFields } : task
+    );
+    this.dataSource.next(updatedData);
+  }
+
+  // Method to add a new task
+  public addTask(newTask: Object): void {
+    const currentData = this.dataSource.value;
+    this.dataSource.next([...currentData, newTask]);
+  }
+
+  // Method to delete a task by ID
+  public deleteTask(taskId: number): void {
+    const currentData = this.dataSource.value;
+    const updatedData = currentData.filter((task: any) => task.taskId !== taskId);
+    this.dataSource.next(updatedData);
+  }
+
+  // Method to upsert (update or insert) tasks
+  public upsertTasks(tasksToUpsert: Object[]): void {
+    const currentData = this.dataSource.value;
+    const currentDataMap = new Map(currentData.map((task: any) => [task.taskId, task]));
+
+    // Upsert each task
+    tasksToUpsert.forEach((task: any) => {
+      if (task.taskId !== undefined && task.taskId !== null) {
+        // Update if exists, otherwise will be added
+        currentDataMap.set(task.taskId, task);
+      }
+    });
+
+    // Convert map back to array and emit
+    const updatedData = Array.from(currentDataMap.values());
+    this.dataSource.next(updatedData);
+  }
+
+  // Method to merge two datasets with upsert logic
+  public mergeData(sourceData: Object[], targetData: Object[]): Object[] {
+    const mergedMap = new Map();
+
+    // Add all target data first
+    targetData.forEach((task: any) => {
+      if (task.taskId !== undefined && task.taskId !== null) {
+        mergedMap.set(task.taskId, task);
+      }
+    });
+
+    // Upsert source data (will update existing or add new)
+    sourceData.forEach((task: any) => {
+      if (task.taskId !== undefined && task.taskId !== null) {
+        // If task exists, merge properties, otherwise add new
+        if (mergedMap.has(task.taskId)) {
+          const existingTask = mergedMap.get(task.taskId);
+          mergedMap.set(task.taskId, { ...existingTask, ...task });
+        } else {
+          mergedMap.set(task.taskId, task);
+        }
+      }
+    });
+
+    return Array.from(mergedMap.values());
+  }
+
+  // Method to get tasks as Observable (similar to HTTP call pattern)
+  public getTasks(state?: any): Observable<any> {
+    return this.data$.pipe(
+      map(response => ({
+        result: state?.take > 0
+          ? response.slice(state.skip || 0, (state.skip || 0) + state.take)
+          : response,
+        count: response.length
+      }))
+    );
+  }
 
   private sortByPrevious = (activities: ActivityTask[]): ActivityTask[] => {
     if (!activities?.length) return [];

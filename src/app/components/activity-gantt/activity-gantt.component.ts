@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import {
   ActionBeginArgs,
   ActionCompleteArgs,
@@ -33,6 +34,7 @@ import { GanttService } from '../../services/gantt.service';
 import { GanttData } from './data/data';
 import { GanttConfig } from './models/gantt-config';
 import { ClickEventArgs } from '@syncfusion/ej2-navigations';
+import { GanttNewData } from './data/new-data';
 
 @Component({
   selector: 'app-activity-gantt',
@@ -55,7 +57,7 @@ export class ActivityGanttComponent implements OnInit {
   @ViewChild('gantt')
   public gantt: GanttComponent | null = null;
 
-  public data?: object[];
+  public data$?: Observable<object[]>;
   public ganttConfig?: GanttConfig;
   public eventMarkers?: object[];
   public toolbar: ToolbarItem[] = [];
@@ -73,7 +75,12 @@ export class ActivityGanttComponent implements OnInit {
   constructor(private ganttService: GanttService) {}
 
   ngOnInit(): void {
-    this.data = GanttData;
+    // Set initial data in service
+    this.ganttService.setData(GanttData);
+    // this.ganttService.setData(GanttNewData);
+
+    // Get data as Observable
+    this.data$ = this.ganttService.getTasks();
 
     // Initialize gantt config
     this.ganttConfig = GanttConfig.init({});
@@ -137,12 +144,7 @@ export class ActivityGanttComponent implements OnInit {
   public onDataBound(event: any): void {
     console.log('Data bound', event);
     // Zoom to fit whenever data is loaded
-    if (
-      this.gantt &&
-      this.data &&
-      Array.isArray(this.data) &&
-      this.data.length > 0
-    ) {
+    if (this.gantt && this.data$) {
       this.gantt.fitToProject();
     }
   }
@@ -217,8 +219,13 @@ export class ActivityGanttComponent implements OnInit {
         progress: this.updateForm.progress,
       };
 
-      // Update using updateRecordByIndex
+      // Update using updateRecordByIndex with performance measurement
+      const startTime = performance.now();
       this.gantt.updateRecordByIndex(index, updatedData);
+      const endTime = performance.now();
+      const timeTaken = endTime - startTime;
+
+      console.log(`updateRecordByIndex execution time: ${timeTaken.toFixed(3)} ms`);
 
       // Alternative: Update using updateRecordByID
       // this.gantt.updateRecordByID(updatedData);
@@ -227,6 +234,17 @@ export class ActivityGanttComponent implements OnInit {
       this.closeUpdatePanel();
     }
   }
+
+    protected getWorkloadTotal(
+        field: string,
+        valueAccessorData: IGanttData,
+        column: object
+    ) {
+        const activity = valueAccessorData?.taskData as any;
+        return activity?.plannedWorkload
+            ? FormatTwoDecimal.formatTwoDecimals(activity.plannedWorkload)
+            : null;
+    }
 
   public closeUpdatePanel(): void {
     this.showUpdatePanel = false;
@@ -274,4 +292,89 @@ export class ActivityGanttComponent implements OnInit {
   private onAfterDelete(event: ActionCompleteArgs): void {
     console.log('After delete:', event);
   }
+
+  // Method to update datasource and emit new data
+  public updateDataSource(): void {
+    console.log('🔄 Updating datasource...');
+    // Get current data
+    const currentData = this.ganttService.getCurrentData();
+
+    // Create updated data - for demo, we'll update progress of all tasks
+    const updatedData = currentData.map((task: any) => ({
+      ...task,
+      progress: Math.min(100, (task.progress || 0) + 10), // Increase progress by 10%
+      // You can modify any other fields here
+      lastModified: new Date().toISOString(),
+    }));
+
+    // Update the datasource - this will emit new data to the Observable
+    this.ganttService.setData(updatedData);
+  }
+
+  // Method to update a specific task
+  public updateSpecificTask(): void {
+    console.log('🔄 Updating specific task...');
+    this.ganttService.updateTask(66, {
+      progress: 75,
+      name: 'Updated Task Name - ' + new Date().toLocaleTimeString(),
+    });
+    this.ganttService.updateTask(101, {
+      progress: 75,
+      name: 'Updated Task Name - ' + new Date().toLocaleTimeString(),
+    });
+    this.ganttService.updateTask(68, {
+      progress: 75,
+      name: 'Updated Task Name - ' + new Date().toLocaleTimeString(),
+    });
+  }
+
+  // Method to add a new task to datasource
+  public addNewTask(): void {
+    console.log('➕ Adding new task...');
+    const newTask = {
+      id: crypto.randomUUID(),
+      taskId: Date.now(),
+      name: `New Task - ${new Date().toLocaleTimeString()}`,
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days from now
+      duration: 5,
+      progress: 0,
+      parentId: null,
+    };
+
+    this.ganttService.addTask(newTask);
+  }
+
+  // Method to delete a specific task by ID
+  public deleteSpecificTask(): void {
+    console.log('🗑️ Deleting task with ID 12...');
+
+    // Delete task with taskId 12
+    this.ganttService.deleteTask(12);
+  }
+
+  // Method to merge/upsert GanttData into GanttNewData
+  public mergeGanttData(): void {
+    console.log('🔀 Merging GanttData into current datasource...');
+    const currentData = this.ganttService.getCurrentData();
+    const mergedData = this.ganttService.mergeData(GanttNewData, currentData);
+
+    this.ganttService.setData(mergedData);
+
+    console.log(`📊 Total tasks after merge: ${mergedData.length}`);
+    console.log(`📥 Source data count (GanttData): ${GanttData.length}`);
+    console.log(`📦 Target data count (before merge): ${currentData.length}`);
+  }
+}
+
+export class FormatTwoDecimal {
+    /**
+     * Formats a given number to two decimal places rounding.
+     *
+     * @param {number} value - The number to be formatted.
+     * @returns {string} - The formatted number as a string with two decimal places.
+     */
+    public static formatTwoDecimals(value: number): string {
+        return value.toFixed(2);
+    }
 }

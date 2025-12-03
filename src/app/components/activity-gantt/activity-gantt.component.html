@@ -1,14 +1,36 @@
 <div class="gantt-container">
+  <!-- Control Panel for Datasource Updates -->
+  <div class="control-panel">
+    <h4>🎛️ Datasource Controls</h4>
+    <div class="control-buttons">
+      <button class="btn btn-update" (click)="updateDataSource()" type="button" title="Update all tasks progress by 10%">
+        🔄 Update All Tasks
+      </button>
+      <button class="btn btn-specific" (click)="updateSpecificTask()" type="button" title="Update task with ID 101">
+        🎯 Update Specific Task
+      </button>
+      <button class="btn btn-add" (click)="addNewTask()" type="button" title="Add a new task to datasource">
+        ➕ Add New Task
+      </button>
+      <button class="btn btn-delete" (click)="deleteSpecificTask()" type="button" title="Delete task with ID 12">
+        🗑️ Delete Task (ID: 12)
+      </button>
+      <button class="btn btn-merge" (click)="mergeGanttData()" type="button" title="Merge GanttData into current datasource (upsert)">
+        🔀 Merge GanttData
+      </button>
+    </div>
+  </div>
+
   <ejs-gantt
     #gantt
     id="ganttDefault"
-    [width]="ganttConfig?.width"
-    [height]="ganttConfig?.height"
-    [dataSource]="data"
-    [taskFields]="ganttConfig?.taskFields"
-    [eventMarkers]="eventMarkers"
     durationUnit="Day"
     workUnit="Day"
+    [width]="ganttConfig?.width"
+    [height]="ganttConfig?.height"
+    [dataSource]="data$ | async"
+    [taskFields]="ganttConfig?.taskFields"
+    [eventMarkers]="eventMarkers"
     [includeWeekend]="ganttConfig?.includeWeekend"
     [timelineSettings]="ganttConfig?.timelineSettings"
     [autoFocusTasks]="ganttConfig?.autoFocusTasks"
@@ -80,6 +102,15 @@
         textAlign="Right"
         width="90"
       ></e-column>
+        <e-column
+                field="workload"
+                headerText="Workload"
+                minWidth="50"
+                [valueAccessor]="getWorkloadTotal"
+                [allowEditing]="false"
+                format="n0"
+                [allowFiltering]="true"
+        ></e-column>
       <e-column
         field="progress"
         headerText="Progress"
