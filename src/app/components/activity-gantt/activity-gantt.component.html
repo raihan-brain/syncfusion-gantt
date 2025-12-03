@@ -1,88 +1,181 @@
-<ejs-gantt
-  #gantt
-  id="ganttDefault"
-  [width]="ganttConfig?.width"
-  [height]="ganttConfig?.height"
-  [dataSource]="data"
-  [taskFields]="ganttConfig?.taskFields"
-  [eventMarkers]="eventMarkers"
-  durationUnit="Day"
-  workUnit="Day"
-  [includeWeekend]="ganttConfig?.includeWeekend"
-  [timelineSettings]="ganttConfig?.timelineSettings"
-  [autoFocusTasks]="ganttConfig?.autoFocusTasks"
-  [enableVirtualization]="ganttConfig?.enableVirtualization"
-  [enableTimelineVirtualization]="ganttConfig?.enableTimelineVirtualization"
-  [enableVirtualMaskRow]="ganttConfig?.enableVirtualMaskRow"
-  [addDialogFields]="ganttConfig?.addDialogFields"
-  [toolbar]="toolbar"
-  [contextMenuItems]="ganttConfig?.contextMenuItems"
-  [editSettings]="ganttConfig?.editSettings"
-  [splitterSettings]="ganttConfig?.splitterSettings"
-  [enablePersistence]="ganttConfig?.enablePersistence"
-  [enableContextMenu]="ganttConfig?.enableContextMenu"
-  [allowSorting]="ganttConfig?.allowSorting"
-  [allowFiltering]="ganttConfig?.allowFiltering"
-  [filterSettings]="ganttConfig?.filterSettings"
-  [allowResizing]="ganttConfig?.allowResizing"
-  [allowSelection]="ganttConfig?.allowSelection"
-  [selectionSettings]="ganttConfig?.selectionSettings"
-  [allowRowDragAndDrop]="ganttConfig?.allowRowDragAndDrop"
-  [zoomingLevels]="ganttConfig?.zoomingLevels"
-  [dateFormat]="ganttConfig?.dateFormat"
-  [treeColumnIndex]="ganttConfig?.treeColumnIndex"
-  [readOnly]="ganttConfig?.readOnly"
-  [labelSettings]="ganttConfig?.labelSettings"
-  [enableUndoRedo]="ganttConfig?.enableUndoRedo"
-  [taskMode]="ganttConfig?.taskMode"
-  (dataBound)="onDataBound($event)"
-  (cellEdit)="onCellEdit($event)"
-  (expanding)="onExpanding($event)"
-  (collapsing)="onCollapsing($event)"
-  (actionBegin)="actionBegin($event)"
-  (actionComplete)="actionComplete($event)"
-  (toolbarClick)="onToolbarClick($event)"
-  (contextMenuClick)="onContextMenuClick($event)"
-  (rowDrop)="onRowDrop($event)"
->
-  <e-columns>
-    <e-column
-      field="taskId"
-      isPrimaryKey="true"
-      headerText="Task ID"
-      textAlign="Right"
-      width="90"
-    ></e-column>
-    <e-column
-      field="name"
-      headerText="Task Name"
-      textAlign="Left"
-      width="290"
-      [validationRules]="{ required: true }"
-    ></e-column>
-    <e-column
-      field="startDate"
-      headerText="Start Date"
-      textAlign="Right"
-      width="120"
-    ></e-column>
-    <e-column
-      field="endDate"
-      headerText="End Date"
-      textAlign="Right"
-      width="120"
-    ></e-column>
-    <e-column
-      field="duration"
-      headerText="Duration"
-      textAlign="Right"
-      width="90"
-    ></e-column>
-    <e-column
-      field="progress"
-      headerText="Progress"
-      textAlign="Right"
-      width="120"
-    ></e-column>
-  </e-columns>
-</ejs-gantt>
+<div class="gantt-container">
+  <ejs-gantt
+    #gantt
+    id="ganttDefault"
+    [width]="ganttConfig?.width"
+    [height]="ganttConfig?.height"
+    [dataSource]="data"
+    [taskFields]="ganttConfig?.taskFields"
+    [eventMarkers]="eventMarkers"
+    durationUnit="Day"
+    workUnit="Day"
+    [includeWeekend]="ganttConfig?.includeWeekend"
+    [timelineSettings]="ganttConfig?.timelineSettings"
+    [autoFocusTasks]="ganttConfig?.autoFocusTasks"
+    [enableVirtualization]="ganttConfig?.enableVirtualization"
+    [enableTimelineVirtualization]="ganttConfig?.enableTimelineVirtualization"
+    [enableVirtualMaskRow]="ganttConfig?.enableVirtualMaskRow"
+    [addDialogFields]="ganttConfig?.addDialogFields"
+    [toolbar]="toolbar"
+    [contextMenuItems]="ganttConfig?.contextMenuItems"
+    [editSettings]="ganttConfig?.editSettings"
+    [splitterSettings]="ganttConfig?.splitterSettings"
+    [enablePersistence]="ganttConfig?.enablePersistence"
+    [enableContextMenu]="ganttConfig?.enableContextMenu"
+    [allowSorting]="ganttConfig?.allowSorting"
+    [allowFiltering]="ganttConfig?.allowFiltering"
+    [filterSettings]="ganttConfig?.filterSettings"
+    [allowResizing]="ganttConfig?.allowResizing"
+    [allowSelection]="ganttConfig?.allowSelection"
+    [selectionSettings]="ganttConfig?.selectionSettings"
+    [allowRowDragAndDrop]="ganttConfig?.allowRowDragAndDrop"
+    [zoomingLevels]="ganttConfig?.zoomingLevels"
+    [dateFormat]="ganttConfig?.dateFormat"
+    [treeColumnIndex]="ganttConfig?.treeColumnIndex"
+    [readOnly]="ganttConfig?.readOnly"
+    [labelSettings]="ganttConfig?.labelSettings"
+    [enableUndoRedo]="ganttConfig?.enableUndoRedo"
+    [taskMode]="ganttConfig?.taskMode"
+    (dataBound)="onDataBound($event)"
+    (cellEdit)="onCellEdit($event)"
+    (expanding)="onExpanding($event)"
+    (collapsing)="onCollapsing($event)"
+    (actionBegin)="actionBegin($event)"
+    (actionComplete)="actionComplete($event)"
+    (toolbarClick)="onToolbarClick($event)"
+    (contextMenuClick)="onContextMenuClick($event)"
+    (rowDrop)="onRowDrop($event)"
+    (rowSelected)="onRowSelected($event)"
+  >
+    <e-columns>
+      <e-column
+        field="taskId"
+        isPrimaryKey="true"
+        headerText="Task ID"
+        textAlign="Right"
+        width="90"
+      ></e-column>
+      <e-column
+        field="name"
+        headerText="Task Name"
+        textAlign="Left"
+        width="290"
+        [validationRules]="{ required: true }"
+      ></e-column>
+      <e-column
+        field="startDate"
+        headerText="Start Date"
+        textAlign="Right"
+        width="120"
+      ></e-column>
+      <e-column
+        field="endDate"
+        headerText="End Date"
+        textAlign="Right"
+        width="120"
+      ></e-column>
+      <e-column
+        field="duration"
+        headerText="Duration"
+        textAlign="Right"
+        width="90"
+      ></e-column>
+      <e-column
+        field="progress"
+        headerText="Progress"
+        width="220"
+        minWidth="100"
+        [allowFiltering]="false"
+        [edit]="{
+          type: 'numericedit',
+          params: { min: 0, max: 100, step: 1 }
+        }"
+      >
+        <ng-template #template let-data>
+          <div class="progress-bar-wrapper">
+            <div class="progress-bar">
+              <div class="bar" [style.width.%]="data.progress">
+                <div class="label">
+                  {{ data.progress === 100 ? "Completed" : "" }}
+                </div>
+              </div>
+              <span class="progress-text">{{ data.progress }}%</span>
+            </div>
+          </div>
+        </ng-template>
+      </e-column>
+    </e-columns>
+  </ejs-gantt>
+
+  <!-- Update Panel -->
+  <div class="update-panel" *ngIf="showUpdatePanel">
+    <div class="update-panel-header">
+      <h3>Update Task</h3>
+      <button class="close-btn" (click)="closeUpdatePanel()" type="button">
+        ×
+      </button>
+    </div>
+    <div class="update-panel-content">
+      <div class="form-group">
+        <label>Task ID:</label>
+        <input
+          type="number"
+          [(ngModel)]="updateForm.taskId"
+          disabled
+          class="form-control"
+        />
+      </div>
+      <div class="form-group">
+        <label>Task Name:</label>
+        <input type="text" [(ngModel)]="updateForm.name" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>Start Date:</label>
+        <input
+          type="date"
+          [(ngModel)]="updateForm.startDate"
+          class="form-control"
+        />
+      </div>
+      <div class="form-group">
+        <label>End Date:</label>
+        <input
+          type="date"
+          [(ngModel)]="updateForm.endDate"
+          class="form-control"
+        />
+      </div>
+      <div class="form-group">
+        <label>Duration (days):</label>
+        <input
+          type="number"
+          [(ngModel)]="updateForm.duration"
+          min="0"
+          class="form-control"
+        />
+      </div>
+      <div class="form-group">
+        <label>Progress (%):</label>
+        <input
+          type="number"
+          [(ngModel)]="updateForm.progress"
+          min="0"
+          max="100"
+          class="form-control"
+        />
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" (click)="updateRecord()" type="button">
+          Update Record
+        </button>
+        <button
+          class="btn btn-secondary"
+          (click)="closeUpdatePanel()"
+          type="button"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
