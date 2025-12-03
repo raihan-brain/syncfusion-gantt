@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import {
   ActionBeginArgs,
   ActionCompleteArgs,
@@ -28,6 +28,8 @@ import {
 } from '@syncfusion/ej2-angular-gantt';
 import { GanttService } from '../../services/gantt.service';
 import { GanttData } from './data/data';
+import { GanttConfig } from './models/gantt-config';
+import { ClickEventArgs } from '@syncfusion/ej2-navigations';
 
 @Component({
   selector: 'app-activity-gantt',
@@ -47,67 +49,157 @@ import { GanttData } from './data/data';
   styleUrl: './activity-gantt.component.css',
 })
 export class ActivityGanttComponent implements OnInit {
+  @ViewChild('gantt')
+  public gantt: GanttComponent | null = null;
+
   public data?: object[];
-  public taskSettings?: object;
-  public splitterSettings?: object;
-  public sortSettings?: object;
-  public taskMode?: string;
-  public validateManualTasksOnLinking?: boolean;
+  public ganttConfig?: GanttConfig;
+  public eventMarkers?: object[];
+  public toolbar: ToolbarItem[] = [];
 
   constructor(private ganttService: GanttService) {}
 
   ngOnInit(): void {
     this.data = GanttData;
 
-    // Set task mode to Auto for automatic parent-child date calculation
-    this.taskMode = 'Auto';
+    // Initialize gantt config
+    this.ganttConfig = GanttConfig.init({});
 
-    // Optional: Enable validation for manual tasks if you switch to Manual mode
-    this.validateManualTasksOnLinking = true;
+    // Initialize toolbar
+    this.toolbar = this.ganttConfig.toolbar;
 
-    this.taskSettings = {
-      id: 'taskId',
-      name: 'name',
-      startDate: 'startDate',
-      endDate: 'endDate',
-      progress: 'progress',
-      duration: 'duration',
-      parentID: 'parentId',
-      dependency: 'predecessor',
-      expandState: 'isExpand',
-      milestone: 'milestone',
-    };
-    this.splitterSettings = {
-      position: '75%',
-    };
-
-    this.sortSettings = {
-      columns: [{ field: 'order', direction: 'Ascending' }],
-      allowUnsort: true,
-    };
+    // Initialize event markers
+    this.eventMarkers = [
+      {
+        day: new Date(),
+        label: 'Today',
+        cssClass: 'e-custom-event-marker',
+      },
+    ];
   }
 
-  // Event handlers for custom date calculation
+  // Event handlers
   public actionBegin(args: ActionBeginArgs): void {
-    if (args.requestType === 'beforeSave') {
-      // Custom logic to calculate parent dates based on children
-      this.calculateParentDates(args.data);
+    switch (args.requestType?.toLowerCase()) {
+      case 'beforeopenadddialog':
+        this.onBeforeOpenAddDialog(args);
+        return;
+      case 'beforeopeneditdialog':
+        this.onBeforeOpenEditDialog(args);
+        return;
+      case 'beforeadd':
+        this.onBeforeAdd(args);
+        return;
+      case 'beforesave':
+        this.onBeforeSave(args);
+        return;
+      default:
+        console.log(
+          `Action begin (requestType: ${args.requestType}, action: ${args.action})`
+        );
     }
   }
 
   public actionComplete(args: ActionCompleteArgs): void {
-    if (args.requestType === 'save') {
-      // Handle post-save operations
-      console.log('Task updated:', args.data);
+    switch (args.requestType?.toLowerCase()) {
+      case 'add':
+        this.onAfterAdd(args);
+        return;
+      case 'save':
+        this.onAfterSave(args);
+        return;
+      case 'delete':
+        this.onAfterDelete(args);
+        return;
+      case 'refresh':
+        this.gantt?.fitToProject();
+        return;
+      default:
+        console.log(
+          `Action complete (requestType: ${args.requestType}, action: ${args.action})`
+        );
     }
   }
 
-  private calculateParentDates(task: any): void {
-    // Custom logic to calculate parent start/end dates
-    // based on children start/end dates
-    if (task.hasChildren) {
-      // Implement your custom calculation logic here
-      // This will depend on your specific business requirements
+  public onDataBound(event: any): void {
+    console.log('Data bound', event);
+    // Zoom to fit whenever data is loaded
+    if (
+      this.gantt &&
+      this.data &&
+      Array.isArray(this.data) &&
+      this.data.length > 0
+    ) {
+      this.gantt.fitToProject();
     }
+  }
+
+  public onToolbarClick(event: ClickEventArgs): void {
+    switch (event.item.id) {
+      case 'today':
+        this.onTodayClicked(event);
+        break;
+      case 'customAdd':
+        this.gantt?.openAddDialog();
+        break;
+    }
+  }
+
+  public onContextMenuClick(args: ContextMenuClickEventArgs): void {
+    if (args.item.id === 'delete') {
+      const activity = (args.rowData as IGanttData)?.taskData;
+      console.log('Delete clicked:', activity);
+      // Implement your delete logic here
+    }
+  }
+
+  public onRowDrop(event: RowDropEventArgs): void {
+    console.log('Row drop:', event);
+    // Implement your row drop logic here
+  }
+
+  public onCellEdit(event: CellEditArgs): void {
+    console.log('Cell edit:', event);
+    // Implement your cell edit logic here
+  }
+
+  public onExpanding(event: ICollapsingEventArgs): void {
+    console.log('Expanding:', event);
+  }
+
+  public onCollapsing(event: ICollapsingEventArgs): void {
+    console.log('Collapsing:', event);
+  }
+
+  private onTodayClicked(event: ClickEventArgs): void {
+    this.gantt?.scrollToDate(new Date().toDateString());
+  }
+
+  private onBeforeOpenAddDialog(event: ActionBeginArgs): void {
+    console.log('Before open add dialog:', event);
+  }
+
+  private onBeforeOpenEditDialog(event: ActionBeginArgs): void {
+    console.log('Before open edit dialog:', event);
+  }
+
+  private onBeforeAdd(event: ActionBeginArgs): void {
+    console.log('Before add:', event);
+  }
+
+  private onBeforeSave(event: ActionBeginArgs): void {
+    console.log('Before save:', event);
+  }
+
+  private onAfterAdd(event: ActionCompleteArgs): void {
+    console.log('After add:', event);
+  }
+
+  private onAfterSave(event: ActionCompleteArgs): void {
+    console.log('After save:', event);
+  }
+
+  private onAfterDelete(event: ActionCompleteArgs): void {
+    console.log('After delete:', event);
   }
 }
