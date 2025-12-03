@@ -6,9 +6,13 @@
   [splitterSettings]="splitterSettings"
   [allowRowDragAndDrop]="true"
   [taskFields]="taskSettings"
+  [taskMode]="taskMode"
+  [validateManualTasksOnLinking]="validateManualTasksOnLinking"
   [height]="1000"
   [allowSorting]="true"
   [enableUndoRedo]="true"
+  (actionBegin)="actionBegin($event)"
+  (actionComplete)="actionComplete($event)"
 >
   <e-columns>
     <e-column
