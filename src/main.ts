@@ -4,7 +4,7 @@ import { AppComponent } from './app/app.component';
 import { registerLicense } from '@syncfusion/ej2-base';
 
 registerLicense(
-  'ORg4AjUWIQA/Gnt2XFhhQlJHfV5AQmBIYVp/TGpJfl96cVxMZVVBJAtUQF1hTH5XdkZjXX9WcndVRWdfWkdx'
+  'Ngo9BigBOggjHTQxAR8/V1JFaF5cXGRCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdmWH9ed3VVRGBZVEN3WURWYEA='
 );
 
 bootstrapApplication(AppComponent, appConfig).catch((err) =>
