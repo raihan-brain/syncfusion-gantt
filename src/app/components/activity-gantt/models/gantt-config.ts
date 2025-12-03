@@ -139,7 +139,7 @@ export class GanttConfig {
     updateTimescaleView: true,
   };
 
-  treeColumnIndex?: number = 3;
+  treeColumnIndex?: number = 0;
 
   zoomingLevels?: ZoomTimelineSettings[] = [
     {
