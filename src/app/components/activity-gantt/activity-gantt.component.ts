@@ -357,7 +357,7 @@ export class ActivityGanttComponent implements OnInit {
   }
 
   private onBeforeSave(event: ActionBeginArgs): void {
-    console.log('Before save:', event);
+    // console.log('Before save:', event);
   }
 
   private onAfterAdd(event: ActionCompleteArgs): void {
@@ -393,11 +393,11 @@ export class ActivityGanttComponent implements OnInit {
           };
 
           // Update the record to sync workload object
-          this.gantt?.updateRecordByID(updatedWorkload);
+          // this.gantt?.updateRecordByID(updatedWorkload);
 
           // Recalculate parent workload
           if (taskData.parentId) {
-            this.calculateParentWorkload(taskData);
+            // this.calculateParentWorkload(taskData);
           }
         }
       }
