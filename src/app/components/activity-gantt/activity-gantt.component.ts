@@ -70,6 +70,8 @@ export class ActivityGanttComponent implements OnInit {
     endDate: '',
     duration: 0,
     progress: 0,
+    plannedWorkload: 0,
+    hasChildren: false,
   };
 
   constructor(private ganttService: GanttService) {}
@@ -175,7 +177,18 @@ export class ActivityGanttComponent implements OnInit {
 
   public onCellEdit(event: CellEditArgs): void {
     console.log('Cell edit:', event);
-    // Implement your cell edit logic here
+
+    // Prevent editing workload for parent tasks
+    if (
+      event.columnName === 'plannedWorkload' &&
+      event.rowData &&
+      event.rowData.hasChildRecords
+    ) {
+      event.cancel = true;
+      console.log(
+        'Cannot edit workload for parent tasks - it is calculated from children'
+      );
+    }
   }
 
   public onExpanding(event: ICollapsingEventArgs): void {
@@ -197,6 +210,8 @@ export class ActivityGanttComponent implements OnInit {
         endDate: this.formatDate(taskData.endDate),
         duration: taskData.duration,
         progress: taskData.progress,
+        plannedWorkload: taskData.plannedWorkload || 0,
+        hasChildren: taskData.hasChildren || false,
       };
       this.showUpdatePanel = true;
     }
@@ -210,7 +225,9 @@ export class ActivityGanttComponent implements OnInit {
     );
 
     if (index !== -1) {
-      const updatedData = {
+      const currentTaskData = this.gantt.flatData[index].taskData as any;
+
+      const updatedData: any = {
         taskId: this.updateForm.taskId,
         name: this.updateForm.name,
         startDate: new Date(this.updateForm.startDate),
@@ -219,32 +236,94 @@ export class ActivityGanttComponent implements OnInit {
         progress: this.updateForm.progress,
       };
 
+      // Update workload only for child tasks (non-parent tasks)
+      if (!this.updateForm.hasChildren) {
+        updatedData.plannedWorkload = this.updateForm.plannedWorkload;
+        updatedData.workload = {
+          ...currentTaskData.workload,
+          total: {
+            planned: this.updateForm.plannedWorkload,
+            actual: currentTaskData.workload?.total?.actual || 0,
+          },
+        };
+      }
+
       // Update using updateRecordByIndex with performance measurement
       const startTime = performance.now();
       this.gantt.updateRecordByIndex(index, updatedData);
       const endTime = performance.now();
       const timeTaken = endTime - startTime;
 
-      console.log(`updateRecordByIndex execution time: ${timeTaken.toFixed(3)} ms`);
+      console.log(
+        `updateRecordByIndex execution time: ${timeTaken.toFixed(3)} ms`
+      );
 
-      // Alternative: Update using updateRecordByID
-      // this.gantt.updateRecordByID(updatedData);
+      // If workload was updated, recalculate parent workloads
+      if (!this.updateForm.hasChildren) {
+        this.calculateParentWorkload(currentTaskData);
+      }
 
       console.log('Record updated:', updatedData);
       this.closeUpdatePanel();
     }
   }
 
-    protected getWorkloadTotal(
-        field: string,
-        valueAccessorData: IGanttData,
-        column: object
-    ) {
-        const activity = valueAccessorData?.taskData as any;
-        return activity?.plannedWorkload
-            ? FormatTwoDecimal.formatTwoDecimals(activity.plannedWorkload)
-            : null;
+  /**
+   * Calculate and update parent workload by aggregating all children workloads
+   * This method recursively updates all parent tasks up the hierarchy
+   */
+  private calculateParentWorkload(childTask: any): void {
+    if (!this.gantt || !childTask.parentId) return;
+
+    const parentIndex = this.gantt.flatData.findIndex(
+      (item: any) => item.taskData.taskId === childTask.parentId
+    );
+
+    if (parentIndex === -1) return;
+
+    const parentTaskData = this.gantt.flatData[parentIndex].taskData as any;
+    const parentRecord = this.gantt.flatData[parentIndex] as any;
+
+    // Get all children of this parent
+    const children = parentRecord.childRecords || [];
+
+    // Calculate total planned and actual workload from all children
+    let totalPlannedWorkload = 0;
+    let totalActualWorkload = 0;
+
+    children.forEach((child: any) => {
+      const childData = child.taskData;
+      totalPlannedWorkload += childData.plannedWorkload || 0;
+      totalActualWorkload += childData.actualWorkload || 0;
+    });
+
+    // Update parent workload
+    const updatedParentData = {
+      taskId: parentTaskData.taskId,
+      plannedWorkload: totalPlannedWorkload,
+      actualWorkload: totalActualWorkload,
+      workload: {
+        ...parentTaskData.workload,
+        total: {
+          planned: totalPlannedWorkload,
+          actual: totalActualWorkload,
+        },
+      },
+    };
+
+    this.gantt.updateRecordByIndex(parentIndex, updatedParentData);
+
+    console.log(
+      `Parent workload updated: Task ${
+        parentTaskData.taskId
+      }, Planned: ${totalPlannedWorkload.toFixed(2)}`
+    );
+
+    // Recursively update grandparent if exists
+    if (parentTaskData.parentId) {
+      this.calculateParentWorkload(parentTaskData);
     }
+  }
 
   public closeUpdatePanel(): void {
     this.showUpdatePanel = false;
@@ -287,6 +366,42 @@ export class ActivityGanttComponent implements OnInit {
 
   private onAfterSave(event: ActionCompleteArgs): void {
     console.log('After save:', event);
+
+    // If workload was updated via inline edit, recalculate parent workload
+    if (
+      event.data &&
+      event.modifiedRecords &&
+      event.modifiedRecords.length > 0
+    ) {
+      const modifiedTask = event.data as any;
+
+      // Check if plannedWorkload was modified
+      if (modifiedTask && modifiedTask.taskData) {
+        const taskData = modifiedTask.taskData;
+
+        // Update the workload object to match plannedWorkload
+        if (taskData.plannedWorkload !== undefined && !taskData.hasChildren) {
+          const updatedWorkload = {
+            taskId: taskData.taskId,
+            workload: {
+              ...taskData.workload,
+              total: {
+                planned: taskData.plannedWorkload || 0,
+                actual: taskData.workload?.total?.actual || 0,
+              },
+            },
+          };
+
+          // Update the record to sync workload object
+          this.gantt?.updateRecordByID(updatedWorkload);
+
+          // Recalculate parent workload
+          if (taskData.parentId) {
+            this.calculateParentWorkload(taskData);
+          }
+        }
+      }
+    }
   }
 
   private onAfterDelete(event: ActionCompleteArgs): void {
@@ -368,13 +483,13 @@ export class ActivityGanttComponent implements OnInit {
 }
 
 export class FormatTwoDecimal {
-    /**
-     * Formats a given number to two decimal places rounding.
-     *
-     * @param {number} value - The number to be formatted.
-     * @returns {string} - The formatted number as a string with two decimal places.
-     */
-    public static formatTwoDecimals(value: number): string {
-        return value.toFixed(2);
-    }
+  /**
+   * Formats a given number to two decimal places rounding.
+   *
+   * @param {number} value - The number to be formatted.
+   * @returns {string} - The formatted number as a string with two decimal places.
+   */
+  public static formatTwoDecimals(value: number): string {
+    return value.toFixed(2);
+  }
 }
